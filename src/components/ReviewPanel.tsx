@@ -1,19 +1,10 @@
-import type { CatalogData, ReviewCategory } from '../types/catalog';
+import type { CatalogData } from '../types/catalog';
+import { buildReviewItems, computeTotals } from '../utils/bundleState';
 
 interface ReviewPanelProps {
   catalog: CatalogData;
-}
-
-interface ReviewLineItem {
-  key: string;
-  title: string;
-  image: string;
-  qty: number;
-  unitPrice: number;
-  unitCompareAt?: number;
-  priceUnit?: string;
-  locked?: boolean;
-  isPlan?: boolean;
+  quantities: Record<string, number>;
+  onChangeQty: (key: string, delta: number) => void;
 }
 
 function formatLinePrice(amount: number, unit?: string): string {
@@ -21,64 +12,12 @@ function formatLinePrice(amount: number, unit?: string): string {
   return `$${amount.toFixed(2)}${unit ?? ''}`;
 }
 
-function buildReviewItems(catalog: CatalogData): Record<ReviewCategory, ReviewLineItem[]> {
-  const grouped: Record<ReviewCategory, ReviewLineItem[]> = {
-    Cameras: [],
-    Sensors: [],
-    Accessories: [],
-    Plan: [],
-  };
-
-  for (const step of catalog.steps) {
-    for (const product of step.products) {
-      if (product.variants && product.variants.length > 0) {
-        const totalVariantQty = product.variants.reduce((sum, v) => sum + v.initialQty, 0);
-        if (totalVariantQty > 0) {
-          grouped[step.reviewCategory].push({
-            key: product.id,
-            title: product.title,
-            image: product.image,
-            qty: totalVariantQty,
-            unitPrice: product.price,
-            unitCompareAt: product.compareAtPrice,
-            priceUnit: product.priceUnit,
-            locked: product.locked,
-            isPlan: product.isPlan,
-          });
-        }
-      } else {
-        const qty = product.initialQty ?? 0;
-        if (qty > 0) {
-          grouped[step.reviewCategory].push({
-            key: product.id,
-            title: product.title,
-            image: product.image,
-            qty,
-            unitPrice: product.price,
-            unitCompareAt: product.compareAtPrice,
-            priceUnit: product.priceUnit,
-            locked: product.locked,
-            isPlan: product.isPlan,
-          });
-        }
-      }
-    }
-  }
-
-  return grouped;
-}
-
-export function ReviewPanel({ catalog }: ReviewPanelProps) {
-  const grouped = buildReviewItems(catalog);
-
-  const allItems = Object.values(grouped).flat();
-  const activeTotal = allItems.reduce((sum, item) => sum + item.unitPrice * item.qty, 0);
-  const compareAtTotal = allItems.reduce((sum, item) => {
-    const compareUnit = item.unitCompareAt ?? item.unitPrice;
-    return sum + compareUnit * item.qty;
-  }, 0);
-  const savings = Math.max(0, compareAtTotal - activeTotal);
-  const monthlyFinancing = activeTotal / catalog.financingMonthlyDivisor;
+export function ReviewPanel({ catalog, quantities, onChangeQty }: ReviewPanelProps) {
+  const grouped = buildReviewItems(catalog, quantities);
+  const { activeTotal, compareAtTotal, savings, monthlyFinancing } = computeTotals(
+    catalog,
+    quantities,
+  );
 
   return (
     <aside
@@ -181,23 +120,26 @@ export function ReviewPanel({ catalog }: ReviewPanelProps) {
                               <button
                                 type="button"
                                 aria-label={`Decrease ${item.title} quantity`}
-                                disabled={item.locked}
+                                disabled={item.locked || item.qty === 0}
+                                onClick={() => onChangeQty(item.key, -1)}
                                 className={[
                                   'w-[20px] h-[20px] rounded-[4px] flex items-center justify-center shrink-0',
                                   item.locked
-                                    ? 'bg-wyze-gray-100 border border-wyze-gray-400'
-                                    : 'bg-white',
+                                    ? 'bg-wyze-gray-100 border border-wyze-gray-400 cursor-not-allowed'
+                                    : 'bg-white cursor-pointer',
                                 ].join(' ')}
                               >
-                                <img
-                                  src={
-                                    item.locked
-                                      ? '/assets/icon-minus-disabled.svg'
-                                      : '/assets/icon-minus.svg'
-                                  }
-                                  alt=""
-                                  className="w-[8px] h-[8px]"
-                                />
+                                <span
+                                  aria-hidden="true"
+                                  className={[
+                                    'text-[14px] font-semibold leading-none select-none',
+                                    item.locked || item.qty === 0
+                                      ? 'text-wyze-gray-500'
+                                      : 'text-wyze-obsidian',
+                                  ].join(' ')}
+                                >
+                                  -
+                                </span>
                               </button>
                               <span className="text-[14px] font-semibold text-wyze-obsidian leading-[16px] text-center min-w-[12px]">
                                 {item.qty}
@@ -206,11 +148,12 @@ export function ReviewPanel({ catalog }: ReviewPanelProps) {
                                 type="button"
                                 aria-label={`Increase ${item.title} quantity`}
                                 disabled={item.locked}
+                                onClick={() => onChangeQty(item.key, 1)}
                                 className={[
                                   'w-[20px] h-[20px] rounded-[4px] flex items-center justify-center shrink-0',
                                   item.locked
-                                    ? 'bg-wyze-gray-100 border border-wyze-gray-400'
-                                    : 'bg-white',
+                                    ? 'bg-wyze-gray-100 border border-wyze-gray-400 cursor-not-allowed'
+                                    : 'bg-white cursor-pointer',
                                 ].join(' ')}
                               >
                                 <img

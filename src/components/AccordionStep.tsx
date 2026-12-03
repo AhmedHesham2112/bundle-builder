@@ -1,31 +1,31 @@
-import type { Product, StepConfig } from '../types/catalog';
+import type { StepConfig } from '../types/catalog';
+import { countSelectedProductsInStep } from '../utils/bundleState';
 import { ProductCard } from './ProductCard';
 
 interface AccordionStepProps {
   step: StepConfig;
   totalSteps: number;
   isOpen: boolean;
+  quantities: Record<string, number>;
+  selectedVariants: Record<string, string>;
+  onSelectVariant: (productId: string, variantId: string) => void;
+  onChangeQty: (key: string, delta: number) => void;
   onToggle: () => void;
   onNext?: () => void;
-}
-
-function countDistinctSelectedProducts(products: Product[]): number {
-  return products.filter((product) => {
-    if (product.variants && product.variants.length > 0) {
-      return product.variants.some((v) => v.initialQty > 0);
-    }
-    return (product.initialQty ?? 0) > 0;
-  }).length;
 }
 
 export function AccordionStep({
   step,
   totalSteps,
   isOpen,
+  quantities,
+  selectedVariants,
+  onSelectVariant,
+  onChangeQty,
   onToggle,
   onNext,
 }: AccordionStepProps) {
-  const selectedCount = countDistinctSelectedProducts(step.products);
+  const selectedCount = countSelectedProductsInStep(step, quantities);
   const hasOddCount = step.products.length % 2 === 1 && step.products.length > 1;
 
   return (
@@ -93,6 +93,10 @@ export function AccordionStep({
                 <ProductCard
                   key={product.id}
                   product={product}
+                  quantities={quantities}
+                  selectedVariantId={selectedVariants[product.id]}
+                  onSelectVariant={(variantId) => onSelectVariant(product.id, variantId)}
+                  onChangeQty={onChangeQty}
                   isOddLastDesktop={hasOddCount && index === step.products.length - 1}
                 />
               ))}

@@ -1,7 +1,12 @@
 import type { Product } from '../types/catalog';
+import { getActiveVariant, getItemKey, getProductTotalQty } from '../utils/bundleState';
 
 interface ProductCardProps {
   product: Product;
+  quantities: Record<string, number>;
+  selectedVariantId?: string;
+  onSelectVariant: (variantId: string) => void;
+  onChangeQty: (key: string, delta: number) => void;
   isOddLastDesktop?: boolean;
 }
 
@@ -10,12 +15,18 @@ function formatPrice(amount: number, unit?: string): string {
   return `$${amount.toFixed(2)}${unit ?? ''}`;
 }
 
-export function ProductCard({ product, isOddLastDesktop = false }: ProductCardProps) {
-  const defaultVariant = product.variants?.[0];
-  const initialQty = defaultVariant ? defaultVariant.initialQty : (product.initialQty ?? 0);
-  const totalProductQty = product.variants
-    ? product.variants.reduce((sum, v) => sum + v.initialQty, 0)
-    : (product.initialQty ?? 0);
+export function ProductCard({
+  product,
+  quantities,
+  selectedVariantId,
+  onSelectVariant,
+  onChangeQty,
+  isOddLastDesktop = false,
+}: ProductCardProps) {
+  const activeVariant = getActiveVariant(product, selectedVariantId);
+  const activeKey = getItemKey(product.id, activeVariant?.id);
+  const qty = quantities[activeKey] ?? 0;
+  const totalProductQty = getProductTotalQty(product, quantities);
   const isSelected = totalProductQty > 0;
 
   return (
@@ -61,13 +72,14 @@ export function ProductCard({ product, isOddLastDesktop = false }: ProductCardPr
           {/* Optional variant chips */}
           {product.variants && product.variants.length > 0 && (
             <div className="flex flex-wrap gap-[6px] items-center pt-[2px]">
-              {product.variants.map((variant, idx) => {
-                const isActiveChip = idx === 0;
+              {product.variants.map((variant) => {
+                const isActiveChip = activeVariant?.id === variant.id;
                 return (
                   <button
                     key={variant.id}
                     type="button"
                     aria-pressed={isActiveChip}
+                    onClick={() => onSelectVariant(variant.id)}
                     className={[
                       'h-[26px] px-[5px] rounded-[2px] border-[0.5px] flex items-center gap-[4px] text-[10px] font-medium text-wyze-charcoal tracking-[0.4px] cursor-pointer',
                       isActiveChip
@@ -93,32 +105,51 @@ export function ProductCard({ product, isOddLastDesktop = false }: ProductCardPr
           <div className="flex items-center gap-[10px] md:gap-[6px] xl:gap-[10px] py-[4px]">
             <button
               type="button"
-              aria-label={`Decrease ${product.title} quantity`}
-              disabled={product.locked || initialQty === 0}
+              aria-label={`Decrease ${product.title}${activeVariant ? ` (${activeVariant.label})` : ''} quantity`}
+              disabled={product.locked || qty === 0}
+              onClick={() => onChangeQty(activeKey, -1)}
               className={[
                 'w-[20px] h-[20px] rounded-[4px] flex items-center justify-center shrink-0',
-                initialQty > 0 && !product.locked
-                  ? 'bg-wyze-gray-200 border border-wyze-gray-200'
-                  : 'bg-white border-2 border-wyze-gray-300',
+                product.locked
+                  ? 'bg-wyze-gray-100 border border-wyze-gray-400 cursor-not-allowed'
+                  : qty > 0
+                    ? 'bg-wyze-gray-200 border border-wyze-gray-200 cursor-pointer'
+                    : 'bg-white border-2 border-wyze-gray-300 cursor-default',
               ].join(' ')}
             >
-              <img
-                src={initialQty > 0 ? '/assets/icon-minus-card-active.svg' : '/assets/icon-minus-card.svg'}
-                alt=""
-                className="w-[8px] h-[8px]"
-              />
+              <span
+                aria-hidden="true"
+                className={[
+                  'text-[14px] font-semibold leading-none select-none',
+                  product.locked || qty === 0 ? 'text-wyze-gray-500' : 'text-wyze-obsidian',
+                ].join(' ')}
+              >
+                -
+              </span>
             </button>
             <span className="text-[16px] font-medium text-wyze-obsidian leading-[20px] min-w-[10px] text-center">
-              {initialQty}
+              {qty}
             </span>
             <button
               type="button"
-              aria-label={`Increase ${product.title} quantity`}
+              aria-label={`Increase ${product.title}${activeVariant ? ` (${activeVariant.label})` : ''} quantity`}
               disabled={product.locked}
-              className="w-[20px] h-[20px] rounded-[4px] bg-wyze-gray-200 flex items-center justify-center shrink-0"
+              onClick={() => onChangeQty(activeKey, 1)}
+              className={[
+                'w-[20px] h-[20px] rounded-[4px] flex items-center justify-center shrink-0',
+                product.locked
+                  ? 'bg-wyze-gray-100 border border-wyze-gray-400 cursor-not-allowed'
+                  : 'bg-wyze-gray-200 cursor-pointer',
+              ].join(' ')}
             >
               <img
-                src={initialQty > 0 ? '/assets/icon-plus-card.svg' : '/assets/icon-plus-card-inactive.svg'}
+                src={
+                  product.locked
+                    ? '/assets/icon-plus-disabled.svg'
+                    : qty > 0
+                      ? '/assets/icon-plus-card.svg'
+                      : '/assets/icon-plus-card-inactive.svg'
+                }
                 alt=""
                 className="w-[8px] h-[8px]"
               />

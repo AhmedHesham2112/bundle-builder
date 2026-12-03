@@ -3,14 +3,39 @@ import catalogJson from './data/catalog.json';
 import type { CatalogData } from './types/catalog';
 import { AccordionStep } from './components/AccordionStep';
 import { ReviewPanel } from './components/ReviewPanel';
+import {
+  createInitialQuantities,
+  createInitialSelectedVariants,
+  isItemLocked,
+  syncLockedRequiredItems,
+  updateQuantity,
+} from './utils/bundleState';
 
 const catalog = catalogJson as CatalogData;
 
 export function App() {
   const [openStepId, setOpenStepId] = useState<string>(catalog.steps[0]?.id ?? 'cameras');
+  const [quantities, setQuantities] = useState<Record<string, number>>(() =>
+    createInitialQuantities(catalog),
+  );
+  const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>(() =>
+    createInitialSelectedVariants(catalog),
+  );
 
   const handleToggleStep = (stepId: string) => {
     setOpenStepId((prev) => (prev === stepId ? '' : stepId));
+  };
+
+  const handleSelectVariant = (productId: string, variantId: string) => {
+    setSelectedVariants((prev) => ({
+      ...prev,
+      [productId]: variantId,
+    }));
+  };
+
+  const handleChangeQuantity = (key: string, delta: number) => {
+    const locked = isItemLocked(catalog, key);
+    setQuantities((prev) => syncLockedRequiredItems(catalog, updateQuantity(prev, key, delta, locked)));
   };
 
   return (
@@ -32,6 +57,10 @@ export function App() {
                   step={step}
                   totalSteps={catalog.steps.length}
                   isOpen={openStepId === step.id}
+                  quantities={quantities}
+                  selectedVariants={selectedVariants}
+                  onSelectVariant={handleSelectVariant}
+                  onChangeQty={handleChangeQuantity}
                   onToggle={() => handleToggleStep(step.id)}
                   onNext={nextStep ? () => setOpenStepId(nextStep.id) : undefined}
                 />
@@ -40,7 +69,11 @@ export function App() {
           </div>
 
           {/* Right column (desktop) / Bottom (tablet & mobile): Review panel */}
-          <ReviewPanel catalog={catalog} />
+          <ReviewPanel
+            catalog={catalog}
+            quantities={quantities}
+            onChangeQty={handleChangeQuantity}
+          />
         </div>
       </div>
     </main>
