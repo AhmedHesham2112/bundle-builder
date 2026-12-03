@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  --breakpoint-xl: 75rem; /* 1200px */
+
+  --color-wyze-surface: #EDF4FF;
+  --color-wyze-purple: #4E2FD2;
+  --color-wyze-purple-border: rgba(78, 47, 210, 0.7);
+  --color-wyze-teal: #0AA288;
+  --color-wyze-teal-tint: rgba(29, 240, 187, 0.04);
+  --color-wyze-red: #D8392B;
+  --color-wyze-obsidian: #0B0D10;
+  --color-wyze-charcoal: #1F1F1F;
+  --color-wyze-muted-dark: #484848;
+  --color-wyze-gray-700: #525963;
+  --color-wyze-gray-600: #6F7882;
+  --color-wyze-gray-500: #A8B2BD;
+  --color-wyze-gray-400: #CED6DE;
+  --color-wyze-gray-300: #E6EBF0;
+  --color-wyze-gray-200: #F0F4F7;
+  --color-wyze-gray-100: #F1F1F2;
+  --color-wyze-price: #575757;
+  --color-wyze-link: #0000EE;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-wyze-obsidian);
+    background-color: #ffffff;
+    margin: 0;
+  }
+}

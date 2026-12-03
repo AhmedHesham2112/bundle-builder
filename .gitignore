@@ -1,0 +1,5 @@
+# BMad & agent tooling
+.agents/
+_bmad/
+_bmad-output/
+skills-lock.json
