@@ -5,6 +5,9 @@ interface ReviewPanelProps {
   catalog: CatalogData;
   quantities: Record<string, number>;
   onChangeQty: (key: string, delta: number) => void;
+  onCheckout: () => void;
+  onSaveForLater: () => void;
+  saveFeedback?: 'saved' | 'error' | null;
 }
 
 function formatLinePrice(amount: number, unit?: string): string {
@@ -12,7 +15,14 @@ function formatLinePrice(amount: number, unit?: string): string {
   return `$${amount.toFixed(2)}${unit ?? ''}`;
 }
 
-export function ReviewPanel({ catalog, quantities, onChangeQty }: ReviewPanelProps) {
+export function ReviewPanel({
+  catalog,
+  quantities,
+  onChangeQty,
+  onCheckout,
+  onSaveForLater,
+  saveFeedback = null,
+}: ReviewPanelProps) {
   const grouped = buildReviewItems(catalog, quantities);
   const { activeTotal, compareAtTotal, savings, monthlyFinancing } = computeTotals(
     catalog,
@@ -275,16 +285,32 @@ export function ReviewPanel({ catalog, quantities, onChangeQty }: ReviewPanelPro
             )}
             <button
               type="button"
+              onClick={onCheckout}
               className="w-full bg-wyze-purple text-white text-[17px] font-bold py-[13px] px-[16px] rounded-[4px] hover:opacity-95 transition-opacity cursor-pointer"
             >
               Checkout
             </button>
             <button
               type="button"
+              onClick={onSaveForLater}
               className="text-[14px] italic text-wyze-muted-dark underline text-center bg-transparent border-0 p-0 cursor-pointer"
             >
               Save my system for later
             </button>
+            {saveFeedback && (
+              <p
+                role="status"
+                aria-live="polite"
+                className={[
+                  'text-[12px] font-medium text-center leading-[1.3]',
+                  saveFeedback === 'saved' ? 'text-wyze-teal' : 'text-wyze-red',
+                ].join(' ')}
+              >
+                {saveFeedback === 'saved'
+                  ? 'System saved! Reload anytime to restore your bundle.'
+                  : 'Unable to save to browser storage.'}
+              </p>
+            )}
           </div>
         </div>
       </div>

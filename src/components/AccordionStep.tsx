@@ -1,4 +1,4 @@
-import type { StepConfig } from '../types/catalog';
+import type { Product, StepConfig } from '../types/catalog';
 import { countSelectedProductsInStep } from '../utils/bundleState';
 import { ProductCard } from './ProductCard';
 
@@ -10,6 +10,7 @@ interface AccordionStepProps {
   selectedVariants: Record<string, string>;
   onSelectVariant: (productId: string, variantId: string) => void;
   onChangeQty: (key: string, delta: number) => void;
+  onLearnMore: (product: Product) => void;
   onToggle: () => void;
   onNext?: () => void;
 }
@@ -22,6 +23,7 @@ export function AccordionStep({
   selectedVariants,
   onSelectVariant,
   onChangeQty,
+  onLearnMore,
   onToggle,
   onNext,
 }: AccordionStepProps) {
@@ -97,6 +99,7 @@ export function AccordionStep({
                   selectedVariantId={selectedVariants[product.id]}
                   onSelectVariant={(variantId) => onSelectVariant(product.id, variantId)}
                   onChangeQty={onChangeQty}
+                  onLearnMore={onLearnMore}
                   isOddLastDesktop={hasOddCount && index === step.products.length - 1}
                 />
               ))}

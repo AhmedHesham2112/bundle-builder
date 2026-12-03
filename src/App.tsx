@@ -1,26 +1,38 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import catalogJson from './data/catalog.json';
-import type { CatalogData } from './types/catalog';
+import type { CatalogData, Product } from './types/catalog';
 import { AccordionStep } from './components/AccordionStep';
+import { CheckoutModal } from './components/CheckoutModal';
+import { LearnMoreModal } from './components/LearnMoreModal';
 import { ReviewPanel } from './components/ReviewPanel';
 import {
-  createInitialQuantities,
-  createInitialSelectedVariants,
   isItemLocked,
   syncLockedRequiredItems,
   updateQuantity,
 } from './utils/bundleState';
+import { loadBundleState, saveBundleState } from './utils/storage';
 
 const catalog = catalogJson as CatalogData;
 
 export function App() {
-  const [openStepId, setOpenStepId] = useState<string>(catalog.steps[0]?.id ?? 'cameras');
-  const [quantities, setQuantities] = useState<Record<string, number>>(() =>
-    createInitialQuantities(catalog),
+  const [initialState] = useState(() => loadBundleState(catalog));
+  const [openStepId, setOpenStepId] = useState<string>(initialState.openStepId);
+  const [quantities, setQuantities] = useState<Record<string, number>>(initialState.quantities);
+  const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>(
+    initialState.selectedVariants,
   );
-  const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>(() =>
-    createInitialSelectedVariants(catalog),
-  );
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+  const [learnMoreProduct, setLearnMoreProduct] = useState<Product | null>(null);
+  const [saveFeedback, setSaveFeedback] = useState<'saved' | 'error' | null>(null);
+  const feedbackTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (feedbackTimerRef.current !== null) {
+        window.clearTimeout(feedbackTimerRef.current);
+      }
+    };
+  }, []);
 
   const handleToggleStep = (stepId: string) => {
     setOpenStepId((prev) => (prev === stepId ? '' : stepId));
@@ -36,6 +48,23 @@ export function App() {
   const handleChangeQuantity = (key: string, delta: number) => {
     const locked = isItemLocked(catalog, key);
     setQuantities((prev) => syncLockedRequiredItems(catalog, updateQuantity(prev, key, delta, locked)));
+  };
+
+  const handleSaveForLater = () => {
+    const saved = saveBundleState(catalog, {
+      quantities,
+      selectedVariants,
+      openStepId,
+    });
+    setSaveFeedback(saved ? 'saved' : 'error');
+
+    if (feedbackTimerRef.current !== null) {
+      window.clearTimeout(feedbackTimerRef.current);
+    }
+    feedbackTimerRef.current = window.setTimeout(() => {
+      setSaveFeedback(null);
+      feedbackTimerRef.current = null;
+    }, 4000);
   };
 
   return (
@@ -61,6 +90,7 @@ export function App() {
                   selectedVariants={selectedVariants}
                   onSelectVariant={handleSelectVariant}
                   onChangeQty={handleChangeQuantity}
+                  onLearnMore={setLearnMoreProduct}
                   onToggle={() => handleToggleStep(step.id)}
                   onNext={nextStep ? () => setOpenStepId(nextStep.id) : undefined}
                 />
@@ -73,9 +103,28 @@ export function App() {
             catalog={catalog}
             quantities={quantities}
             onChangeQty={handleChangeQuantity}
+            onCheckout={() => setIsCheckoutOpen(true)}
+            onSaveForLater={handleSaveForLater}
+            saveFeedback={saveFeedback}
           />
         </div>
       </div>
+
+      {isCheckoutOpen && (
+        <CheckoutModal
+          catalog={catalog}
+          quantities={quantities}
+          onClose={() => setIsCheckoutOpen(false)}
+        />
+      )}
+
+      {learnMoreProduct && (
+        <LearnMoreModal
+          product={learnMoreProduct}
+          selectedVariantId={selectedVariants[learnMoreProduct.id]}
+          onClose={() => setLearnMoreProduct(null)}
+        />
+      )}
     </main>
   );
 }

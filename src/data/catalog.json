@@ -21,7 +21,7 @@
               "id": "white",
               "label": "White",
               "image": "/assets/wyze-cam-v4-white.png",
-              "initialQty": 0
+              "initialQty": 1
             },
             {
               "id": "grey",
@@ -50,7 +50,7 @@
               "id": "white",
               "label": "White",
               "image": "/assets/wyze-cam-pan-v3-white.png",
-              "initialQty": 0
+              "initialQty": 2
             },
             {
               "id": "black",
@@ -131,7 +131,7 @@
           "compareAtPrice": 12.99,
           "price": 9.99,
           "priceUnit": "/mo",
-          "initialQty": 0,
+          "initialQty": 1,
           "isPlan": true
         },
         {
@@ -172,7 +172,7 @@
           "description": "Detects movement across rooms and hallways to trigger alerts.",
           "image": "/assets/wyze-sense-motion-sensor.png",
           "price": 29.99,
-          "initialQty": 0
+          "initialQty": 2
         },
         {
           "id": "wyze-sense-hub",
@@ -182,7 +182,7 @@
           "compareAtPrice": 29.92,
           "price": 0,
           "locked": true,
-          "initialQty": 0
+          "initialQty": 1
         }
       ]
     },
@@ -199,7 +199,7 @@
           "description": "Continuous local recording with Class 10 and UHS-3 (U3) speed.",
           "image": "/assets/wyze-microsd-256gb.png",
           "price": 20.98,
-          "initialQty": 0
+          "initialQty": 2
         },
         {
           "id": "wyze-solar-panel",

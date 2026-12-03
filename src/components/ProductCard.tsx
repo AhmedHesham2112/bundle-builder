@@ -7,6 +7,7 @@ interface ProductCardProps {
   selectedVariantId?: string;
   onSelectVariant: (variantId: string) => void;
   onChangeQty: (key: string, delta: number) => void;
+  onLearnMore: (product: Product) => void;
   isOddLastDesktop?: boolean;
 }
 
@@ -21,6 +22,7 @@ export function ProductCard({
   selectedVariantId,
   onSelectVariant,
   onChangeQty,
+  onLearnMore,
   isOddLastDesktop = false,
 }: ProductCardProps) {
   const activeVariant = getActiveVariant(product, selectedVariantId);
@@ -63,6 +65,7 @@ export function ProductCard({
             {product.description}{' '}
             <button
               type="button"
+              onClick={() => onLearnMore(product)}
               className="text-wyze-link underline font-medium cursor-pointer bg-transparent border-0 p-0 inline"
             >
               Learn More
